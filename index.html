@@ -1,0 +1,464 @@
+<!doctype html>
+<!--
+  index.html : la page affichée dans le navigateur.
+  Elle contient la structure du chat : titre, zone de messages, champ et bouton.
+  Les commentaires HTML ne s'affichent pas à l'écran.
+-->
+<html lang="fr">
+  <head>
+    <!-- Encodage des caractères : permet d'afficher correctement les accents -->
+    <meta charset="UTF-8" />
+
+    <!-- La page s'adapte à la largeur de l'écran, y compris sur téléphone -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+
+    <!-- Titre affiché dans l'onglet du navigateur -->
+    <title>LearnBot — ton assistant pédagogique</title>
+
+    <!-- Chargement de la feuille de style qui définit tout le design -->
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!-- Conteneur principal : la "carte" arrondie qui regroupe tout le chat -->
+    <div class="app-shell">
+      <!-- En-tête : identité de l'assistante et matières qu'elle peut expliquer -->
+      <header class="app-header">
+        <div class="header-top">
+          <!-- Bloc qui associe l'avatar et les textes d'identité -->
+          <div class="brand">
+            <!-- Avatar dessiné directement en SVG : aucune image externe à charger -->
+            <div class="brand-avatar" aria-hidden="true">
+              <svg viewBox="0 0 64 64" width="38" height="38" fill="none">
+                <!-- L'antenne du robot -->
+                <path d="M32 8v7" stroke="white" stroke-width="4" stroke-linecap="round" />
+                <circle cx="32" cy="6" r="4" fill="white" />
+
+                <!-- La tête et les yeux -->
+                <rect x="11" y="15" width="42" height="35" rx="13" fill="white" />
+                <circle cx="24" cy="30" r="4" fill="#6366f1" />
+                <circle cx="40" cy="30" r="4" fill="#6366f1" />
+
+                <!-- Le sourire -->
+                <path d="M25 40c3.5 3 10.5 3 14 0" stroke="#6366f1" stroke-width="3" stroke-linecap="round" />
+              </svg>
+            </div>
+
+            <!-- Nom de l'assistante et slogan -->
+            <div class="brand-text">
+              <h1>LearnBot</h1>
+              <p>Ton assistant pédagogique intelligent</p>
+            </div>
+          </div>
+
+          <!-- Actions principales : lancer un quiz, une fiche ou repartir de zéro -->
+          <div class="header-actions">
+            <!-- Ouvre la fenêtre de génération de fiche de révision -->
+            <button
+              type="button"
+              id="revisionButton"
+              class="quiz-launch-button revision-launch-button"
+            >
+              <span class="quiz-launch-icon" aria-hidden="true">📝</span>
+              Fiche de révision
+            </button>
+
+            <!-- Ouvre la fenêtre de génération de quiz -->
+            <button type="button" id="quizButton" class="quiz-launch-button">
+              <span class="quiz-launch-icon" aria-hidden="true">🎯</span>
+              Quiz
+            </button>
+
+            <!-- Bouton permanent : repartir sur une conversation vierge sans recharger la page -->
+            <button type="button" id="newChatButton" class="new-chat-button">
+              <span class="new-chat-icon" aria-hidden="true">＋</span>
+              Nouvelle conversation
+            </button>
+          </div>
+        </div>
+
+        <!-- Badge rassurant : l'assistante est disponible -->
+        <div class="status">
+          <!-- Pastille verte animée en CSS -->
+          <span class="status-dot" aria-hidden="true"></span>
+          Prêt à t'accompagner, à ton rythme
+        </div>
+
+        <!-- Étiquettes des matières : simples indications visuelles, non cliquables -->
+        <div class="subjects" role="list" aria-label="Matières abordées">
+          <span role="listitem"><span aria-hidden="true">💻</span> Informatique</span>
+          <span role="listitem"><span aria-hidden="true">∑</span> Mathématiques</span>
+          <span role="listitem"><span aria-hidden="true">⚛️</span> Physique</span>
+          <span role="listitem"><span aria-hidden="true">🔬</span> Sciences</span>
+        </div>
+      </header>
+
+      <!-- Contenu principal : la conversation et la zone de saisie -->
+      <main class="chat-container">
+        <!-- Zone où script.js ajoute les bulles de message -->
+        <!-- role="log" et aria-live aident les lecteurs d'écran à suivre la conversation -->
+        <div class="messages" id="messages" role="log" aria-live="polite" aria-label="Conversation avec LearnBot" aria-relevant="additions">
+          <!-- Message d'accueil : le CSS le masque dès le premier message envoyé -->
+          <p class="bot-message">
+            Bonjour ! 👋 Je suis LearnBot 🤖. Quelle notion souhaites-tu apprendre
+            aujourd'hui ?
+          </p>
+        </div>
+
+        <!-- Zone de saisie de la question -->
+        <div class="composer">
+          <!-- Fichier sélectionné : nom, aperçu éventuel et bouton de retrait -->
+          <div class="attachment" id="attachment" hidden>
+            <div class="attachment-preview" id="attachmentPreview"></div>
+            <div class="attachment-info">
+              <span class="attachment-name" id="attachmentName" aria-live="polite"></span>
+              <span class="attachment-meta" id="attachmentMeta"></span>
+            </div>
+            <button
+              type="button"
+              id="removeAttachmentButton"
+              class="attachment-remove"
+              aria-label="Retirer le fichier sélectionné"
+              title="Retirer le fichier"
+            >
+              ✕
+            </button>
+          </div>
+
+          <!-- Message de validation du fichier -->
+          <p class="attachment-error" id="attachmentError" role="alert" hidden></p>
+
+          <!-- Conteneur en forme de pilule : icône, pièce jointe, champ et bouton -->
+          <div class="composer-field">
+            
+
+            <!-- Bouton qui ouvre le sélecteur de fichiers -->
+            <button
+              type="button"
+              id="attachButton"
+              class="attach-button"
+              aria-label="Joindre un PDF ou une image"
+              title="Joindre un PDF ou une image (10 Mo max)"
+            >
+              <span aria-hidden="true">📎</span>
+            </button>
+
+            <!-- Champ de sélection masqué : un seul fichier, formats acceptés uniquement -->
+            <input
+              type="file"
+              id="fileInput"
+              accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
+              hidden
+            />
+
+            <!-- Champ texte : script.js lit sa valeur avec l'id "userInput" -->
+            <input
+              type="text"
+              id="userInput"
+              placeholder="Pose ta question et apprend avec ton assistant"
+              aria-label="Ta question"
+              aria-describedby="composerHint chatInputError"
+              autocomplete="off"
+              maxlength="1000"
+            />
+
+            <!-- Bouton : script.js écoute le clic avec l'id "sendButton" -->
+            <button type="button" id="sendButton" class="send-button">
+              Envoyer <span class="send-icon" aria-hidden="true">➤</span>
+            </button>
+          </div>
+
+          <!-- Message de validation du champ principal -->
+          <p class="composer-error" id="chatInputError" role="alert" hidden></p>
+
+          <!-- Rappel du raccourci clavier géré par script.js -->
+          <p class="composer-hint" id="composerHint">Astuce : appuie sur Entrée pour envoyer ta question</p>
+        </div>
+      </main>
+    </div>
+
+    <!-- ============================================================
+         Fenêtre de quiz : génération, questions une par une, résultat.
+         La bonne réponse et les explications ne sont reçues qu'après
+         la correction côté serveur.
+         ============================================================ -->
+    <div class="quiz-overlay" id="quizOverlay" hidden>
+      <div
+        class="quiz-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="quizPanelTitle"
+      >
+        <div class="quiz-panel-header">
+          <h2 id="quizPanelTitle">🎯 Quiz LearnBot</h2>
+          <button
+            type="button"
+            id="quizCloseButton"
+            class="quiz-close-button"
+            aria-label="Fermer le quiz"
+            title="Fermer"
+          >
+            ✕
+          </button>
+        </div>
+
+        <!-- Étape 1 : paramètres du quiz -->
+        <section class="quiz-view" id="quizSetup">
+          <p class="quiz-intro">
+            Choisis un thème ou fournis un cours. LearnBot crée un quiz adapté à
+            ton niveau, puis corrige tes réponses.
+          </p>
+
+          <label class="quiz-label" for="quizSubject">Matière ou thème</label>
+          <input
+            type="text"
+            id="quizSubject"
+            class="quiz-input"
+            maxlength="300"
+            placeholder="Ex : les fractions, la photosynthèse, les boucles en Python…"
+            autocomplete="off"
+            aria-describedby="quizError quizHintSetup"
+          />
+
+          <div class="quiz-row">
+            <div class="quiz-field">
+              <label class="quiz-label" for="quizLevel">Niveau</label>
+              <select id="quizLevel" class="quiz-input">
+                <option value="débutant">Débutant</option>
+                <option value="intermédiaire" selected>Intermédiaire</option>
+                <option value="avancé">Avancé</option>
+              </select>
+            </div>
+
+            <div class="quiz-field">
+              <label class="quiz-label" for="quizCount">Nombre de questions (5 à 20)</label>
+              <input
+                type="number"
+                id="quizCount"
+                class="quiz-input"
+                min="5"
+                max="20"
+                step="1"
+                value="10"
+                inputmode="numeric"
+              />
+            </div>
+          </div>
+
+          <label class="quiz-label" for="quizDocument">Cours ou document (optionnel)</label>
+          <textarea
+            id="quizDocument"
+            class="quiz-input quiz-textarea"
+            rows="4"
+            maxlength="20000"
+            placeholder="Colle ici le contenu d'un cours ou d'un document…"
+          ></textarea>
+
+          <div class="quiz-file-row">
+            <button type="button" id="quizAttachButton" class="quiz-secondary-button">
+              <span aria-hidden="true">📎</span> Joindre un PDF ou une image
+            </button>
+            <input
+              type="file"
+              id="quizFileInput"
+              accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
+              hidden
+            />
+            <span class="quiz-file-name" id="quizAttachmentName" aria-live="polite"></span>
+            <button
+              type="button"
+              id="quizRemoveFileButton"
+              class="quiz-remove-file"
+              aria-label="Retirer le fichier du quiz"
+              title="Retirer le fichier"
+              hidden
+            >
+              ✕
+            </button>
+          </div>
+
+          <p class="quiz-hint">
+            Indique au moins un thème, un cours collé ou un document joint.
+          </p>
+          <p class="quiz-error" id="quizError" role="alert" aria-live="assertive" hidden></p>
+          <p class="sr-only" id="quizStatus" role="status" aria-live="polite"></p>
+
+          <button type="button" id="quizStartButton" class="quiz-primary-button">
+            Générer le quiz
+          </button>
+        </section>
+
+        <!-- Étape 2 : questions, une par une -->
+        <section class="quiz-view" id="quizPlayer" hidden>
+          <div class="quiz-progress">
+            <span id="quizProgressText">Question 1 / 10</span>
+            <div
+              class="quiz-progress-track"
+              id="quizProgressTrack"
+              role="progressbar"
+              aria-label="Progression du quiz"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="0"
+            >
+              <div class="quiz-progress-bar" id="quizProgressBar"></div>
+            </div>
+          </div>
+
+          <h3 class="quiz-question" id="quizQuestion" tabindex="-1"></h3>
+          <div
+            class="quiz-options"
+            id="quizOptions"
+            role="radiogroup"
+            aria-labelledby="quizQuestion"
+            aria-describedby="quizHint"
+          ></div>
+
+          <p class="quiz-hint" id="quizHint">Sélectionne une réponse pour continuer.</p>
+          <p class="quiz-error" id="quizPlayerError" role="alert" aria-live="assertive" hidden></p>
+
+          <button type="button" id="quizNextButton" class="quiz-primary-button" disabled>
+            Question suivante
+          </button>
+        </section>
+
+        <!-- Étape 3 : résultat et revue des réponses -->
+        <section class="quiz-view" id="quizResults" hidden>
+          <h3 class="quiz-results-title" id="quizResultsTitle" tabindex="-1">Résultat du quiz</h3>
+          <div class="quiz-score-card">
+            <p class="quiz-score-label">Ton score</p>
+            <p class="quiz-score" id="quizScore">0 / 0</p>
+            <p class="quiz-score-message" id="quizScoreMessage"></p>
+          </div>
+
+          <div class="quiz-review" id="quizReview"></div>
+
+          <div class="quiz-actions">
+            <button type="button" id="quizRestartButton" class="quiz-primary-button">
+              Nouveau quiz
+            </button>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- ============================================================
+         Fenêtre « Fiche de révision » : configuration puis affichage
+         de la fiche Markdown générée par le serveur.
+         ============================================================ -->
+    <div class="quiz-overlay" id="revisionOverlay" hidden>
+      <div
+        class="quiz-panel revision-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="revisionPanelTitle"
+      >
+        <div class="quiz-panel-header">
+          <h2 id="revisionPanelTitle">📝 Fiche de révision</h2>
+          <button
+            type="button"
+            id="revisionCloseButton"
+            class="quiz-close-button"
+            aria-label="Fermer la fiche de révision"
+            title="Fermer"
+          >
+            ✕
+          </button>
+        </div>
+
+        <!-- Étape 1 : paramètres de la fiche -->
+        <section class="quiz-view" id="revisionSetup">
+          <p class="quiz-intro">
+            Indique un thème, colle un cours ou joins un document. LearnBot crée
+            une fiche structurée et adaptée à ton niveau.
+          </p>
+
+          <label class="quiz-label" for="revisionSubject">Thème</label>
+          <input
+            type="text"
+            id="revisionSubject"
+            class="quiz-input"
+            maxlength="300"
+            placeholder="Ex : les fractions, la photosynthèse, les boucles en Python…"
+            autocomplete="off"
+            aria-describedby="revisionError revisionHintSetup"/>
+
+          <div class="quiz-row">
+            <div class="quiz-field">
+              <label class="quiz-label" for="revisionLevel">Niveau</label>
+              <select id="revisionLevel" class="quiz-input">
+                <option value="débutant">Débutant</option>
+                <option value="intermédiaire" selected>Intermédiaire</option>
+                <option value="avancé">Avancé</option>
+              </select>
+            </div>
+          </div>
+
+          <label class="quiz-label" for="revisionDocument">Cours ou document (optionnel)</label>
+          <textarea
+            id="revisionDocument"
+            class="quiz-input quiz-textarea"
+            rows="5"
+            maxlength="20000"
+            placeholder="Colle ici le contenu d'un cours ou d'un document…"
+          ></textarea>
+
+          <div class="quiz-file-row">
+            <button type="button" id="revisionAttachButton" class="quiz-secondary-button">
+              <span aria-hidden="true">📎</span> Joindre un PDF ou une image
+            </button>
+            <input
+              type="file"
+              id="revisionFileInput"
+              accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
+              hidden
+            />
+            <span class="quiz-file-name" id="revisionAttachmentName" aria-live="polite"></span>
+            <button
+              type="button"
+              id="revisionRemoveFileButton"
+              class="quiz-remove-file"
+              aria-label="Retirer le fichier de la fiche"
+              title="Retirer le fichier"
+              hidden
+            >
+              ✕
+            </button>
+          </div>
+
+          <p class="quiz-hint" id="revisionHintSetup">
+            Indique au moins un thème, un cours collé ou un document joint.
+          </p>
+          <p class="quiz-error" id="revisionError" role="alert" aria-live="assertive" hidden></p>
+          <p class="revision-loading" id="revisionLoading" role="status" aria-live="polite" aria-atomic="true" hidden>
+            Génération de la fiche en cours…
+          </p>
+
+          <button type="button" id="revisionGenerateButton" class="quiz-primary-button">
+            Générer la fiche
+          </button>
+        </section>
+
+        <!-- Étape 2 : fiche générée -->
+        <section class="quiz-view" id="revisionResult" hidden>
+          <div class="revision-toolbar">
+            <button type="button" id="revisionCopyButton" class="copy-button">
+              Copier la fiche
+            </button>
+            <button type="button" id="revisionNewButton" class="quiz-secondary-button">
+              Nouvelle fiche
+            </button>
+          </div>
+
+          <article class="revision-content" id="revisionContent" tabindex="-1"></article>
+        </section>
+      </div>
+    </div>
+
+    <!-- defer : le script est chargé après la lecture de la page -->
+    <!-- Il utilise les ids "userInput", "sendButton", "messages" et les classes de bulles -->
+    <script type="module" src="script.js" defer></script>
+  </body>
+</html>

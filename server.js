@@ -420,7 +420,8 @@ app.use("/api/", limiterRequetesApi);
 // Limite volontairement basse pour éviter les abus (le chat est limité à 1000 caractères).
 app.use(express.json({ limit: "100kb" }));
 
-const port = Number(process.env.PORT) || 3000; // 3000 par défaut, PORT sinon
+const PORT = process.env.PORT || 3000;
+const HOST = process.env.HOST || "0.0.0.0";
 
 // Route POST : le navigateur envoie une question, le serveur renvoie une réponse
 
@@ -1059,8 +1060,8 @@ app.use((err, _req, res, _next) => {
 // On démarre le serveur et on affiche un message dans la console.
 // L'export permet aux tests API de réutiliser l'application sans ouvrir de port.
 if (require.main === module) {
-  app.listen(port, () => {
-    console.log(`LearnBot fonctionne sur le port ${port}`);
+  app.listen(PORT, HOST, () => {
+    console.log(`LearnBot fonctionne sur http://${HOST}:${PORT}`);
   });
 }
 

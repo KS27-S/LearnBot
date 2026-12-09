@@ -1,10 +1,16 @@
 {
-  "name": "LearnBot",
+  "name": "learnbot",
   "version": "1.0.0",
-  "description": "",
+  "private": true,
+  "description": "Assistant pedagogique (Express) deployable en local et sur plateformes cloud.",
   "main": "server.js",
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
+    "dev": "node server.js",
     "start": "node server.js",
+    "build": "node -e \"console.log('No build step: static frontend served by Express')\"",
     "test": "node --test"
   },
   "keywords": [],
